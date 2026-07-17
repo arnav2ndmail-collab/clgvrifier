@@ -2,7 +2,7 @@
 cd /d %~dp0
 
 git add -A
-git commit -m "Update to TestZyro v7"
+git commit -m "UPDATE REPO
 
 git pull origin main --rebase
 IF %ERRORLEVEL% NEQ 0 (
