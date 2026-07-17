@@ -1,31 +1,47 @@
 import { NextResponse } from "next/server";
 
-export function middleware(request) {
-  const username = process.env.ADMIN_USERNAME;
-  const password = process.env.ADMIN_PASSWORD;
+const SESSION_COOKIE = "josaa_admin_session";
 
-  if (!username || !password) {
-    return new NextResponse("Admin login is not configured.", { status: 503 });
+export async function middleware(request) {
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  const loginUrl = new URL("/admin/login", request.url);
+
+  if (!secret) {
+    loginUrl.searchParams.set("error", "Admin session secret is not configured.");
+    return NextResponse.redirect(loginUrl);
   }
 
-  const authHeader = request.headers.get("authorization") || "";
-  const [scheme, encoded] = authHeader.split(" ");
-
-  if (scheme === "Basic" && encoded) {
-    const [givenUser, givenPass] = atob(encoded).split(":");
-    if (givenUser === username && givenPass === password) {
-      return NextResponse.next();
-    }
+  const token = request.cookies.get(SESSION_COOKIE)?.value || "";
+  if (token && await isValidSession(token, secret)) {
+    return NextResponse.next();
   }
 
-  return new NextResponse("Authentication required.", {
-    status: 401,
-    headers: {
-      "WWW-Authenticate": 'Basic realm="JoSAA verifier admin"'
-    }
-  });
+  loginUrl.searchParams.set("next", request.nextUrl.pathname);
+  return NextResponse.redirect(loginUrl);
+}
+
+async function isValidSession(token, secret) {
+  const [username, expiresAt, signature] = token.split(".");
+  if (!username || !expiresAt || !signature) return false;
+  if (Number(expiresAt) < Date.now()) return false;
+
+  const expected = await sign(`${username}.${expiresAt}`, secret);
+  return signature === expected;
+}
+
+async function sign(value, secret) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 export const config = {
-  matcher: ["/admin/:path*"]
+  matcher: ["/admin((?!/login).*)"]
 };

@@ -22,11 +22,12 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=change-this-strong-password
+ADMIN_SESSION_SECRET=change-this-to-a-long-random-secret
 ```
 
 4. Deploy to Vercel.
 
-The `/admin` page is protected with Basic Auth using `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Do not prefix these two admin values with `NEXT_PUBLIC_`.
+The `/admin` page is protected with an on-site login form using `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET`. Do not prefix these admin values with `NEXT_PUBLIC_`.
 
 ## Local development
 

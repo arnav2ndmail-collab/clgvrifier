@@ -103,6 +103,11 @@ export default function AdminPage() {
     URL.revokeObjectURL(url);
   }
 
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    window.location.assign("/admin/login");
+  }
+
   return (
     <main className="shell admin-shell">
       <section className="admin-top">
@@ -120,6 +125,7 @@ export default function AdminPage() {
             <Download />
             Export CSV
           </button>
+          <button className="ghost-action" type="button" onClick={logout}>Logout</button>
         </div>
       </section>
 
