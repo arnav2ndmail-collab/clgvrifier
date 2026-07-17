@@ -410,7 +410,7 @@ dd {
 }
 
 .filters {
-  grid-template-columns: minmax(260px, 1fr) 190px 190px;
+  grid-template-columns: minmax(260px, 1fr) 220px;
   margin-top: 18px;
 }
 
@@ -440,8 +440,8 @@ dd {
 
 .student-row {
   display: grid;
-  grid-template-columns: minmax(130px, 0.8fr) minmax(180px, 1.3fr) minmax(180px, 1.5fr) 90px minmax(150px, 0.8fr);
-  gap: 14px;
+  grid-template-columns: minmax(150px, 1fr) minmax(240px, 1.55fr) minmax(280px, 1.8fr) minmax(90px, 0.55fr);
+  gap: 22px;
   align-items: start;
   padding: 14px;
   border: 1px solid var(--line);
