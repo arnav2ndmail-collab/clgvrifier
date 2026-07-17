@@ -66,6 +66,8 @@ select
   tamper_flags
 from public.verified_students;
 
+drop policy if exists "Anyone can submit a verified student" on public.verified_students;
+
 create policy "Anyone can submit a verified student"
   on public.verified_students
   for insert

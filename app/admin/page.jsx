@@ -152,6 +152,36 @@ export default function AdminPage() {
     setRows((current) => current.filter((item) => item.id !== row.id));
   }
 
+  async function approveEntry(row) {
+    const label = row.reddit_username || row.application_no_masked || "this entry";
+    if (!window.confirm(`Approve ${label} and mark it clean?`)) return;
+
+    if (!supabase) {
+      const nextRows = rows.map((item) => item.id === row.id
+        ? { ...item, tamper_status: "clear", tamper_flags: [] }
+        : item
+      );
+      localStorage.setItem("verified_students", JSON.stringify(nextRows));
+      setRows(nextRows);
+      return;
+    }
+
+    const response = await fetch("/api/admin/approve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.id })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(data.error || "Could not approve this entry.");
+      return;
+    }
+    setRows((current) => current.map((item) => item.id === row.id
+      ? { ...item, tamper_status: "clear", tamper_flags: [] }
+      : item
+    ));
+  }
+
   async function addManualEntry(event) {
     event.preventDefault();
     setManualSaving(true);
@@ -355,6 +385,12 @@ export default function AdminPage() {
                   </ul>
                 ) : (
                   <p>No suspicious PDF signals found.</p>
+                )}
+                {(row.tamper_status || "clear") === "review" && (
+                  <button className="approve-action" type="button" onClick={() => approveEntry(row)}>
+                    <CheckCircle2 />
+                    Approve entry
+                  </button>
                 )}
                 <button className="danger-action" type="button" onClick={() => deleteEntry(row)}>
                   <Trash2 />
