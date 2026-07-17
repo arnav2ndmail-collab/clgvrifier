@@ -1,4 +1,11 @@
+import { Inter } from "next/font/google";
+import ThemeToggle from "./components/ThemeToggle";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap"
+});
 
 export const metadata = {
   title: "JoSAA Letter Verifier",
@@ -8,7 +15,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className={inter.className}>
+        <ThemeToggle />
+        {children}
+      </body>
     </html>
   );
 }

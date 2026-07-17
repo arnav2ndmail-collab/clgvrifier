@@ -70,7 +70,7 @@ create policy "Anyone can submit a verified student"
   on public.verified_students
   for insert
   with check (
-    application_no ~ '^[0-9]{8,}$'
+    (application_no like '0-%' or application_no ~ '^[0-9]{8,}$')
     and college <> ''
     and branch <> ''
     and candidate_name <> ''

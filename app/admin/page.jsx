@@ -3,6 +3,8 @@
 import { createClient } from "@supabase/supabase-js";
 import {
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   Download,
   PlusCircle,
@@ -18,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+const ADMIN_PAGE_SIZE = 20;
 
 export default function AdminPage() {
   const [rows, setRows] = useState([]);
@@ -25,7 +28,8 @@ export default function AdminPage() {
   const [manualSaving, setManualSaving] = useState(false);
   const [manualForm, setManualForm] = useState(defaultManualForm());
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("review");
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -54,12 +58,23 @@ export default function AdminPage() {
           row.college,
           row.branch,
           row.application_no_masked,
-      row.generated_on,
-      row.pdf_producer,
-      ...normalizeFlags(row.tamper_flags)
+          row.generated_on,
+          row.pdf_producer,
+          ...normalizeFlags(row.tamper_flags)
         ].join(" ").toLowerCase().includes(query);
       });
   }, [rows, search, status]);
+
+  const pages = Math.max(1, Math.ceil(filteredRows.length / ADMIN_PAGE_SIZE));
+  const visibleRows = filteredRows.slice((page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, status]);
+
+  useEffect(() => {
+    setPage((current) => Math.min(current, pages));
+  }, [pages]);
 
   async function loadRows() {
     setLoading(true);
@@ -217,11 +232,11 @@ export default function AdminPage() {
         {manualOpen && (
           <form className="manual-form" onSubmit={addManualEntry}>
             <label>
-              <span>JEE Main application no.</span>
+              <span>Application number</span>
               <input
                 value={manualForm.applicationNo}
                 onChange={(event) => updateManualField("applicationNo", event.target.value)}
-                placeholder="260310375752"
+                placeholder="Use 0 if unknown"
                 required
               />
             </label>
@@ -238,7 +253,7 @@ export default function AdminPage() {
               <input
                 value={manualForm.college}
                 onChange={(event) => updateManualField("college", event.target.value)}
-                placeholder="Indian Institute of Technology Ropar"
+                placeholder="College name"
                 required
               />
             </label>
@@ -247,7 +262,7 @@ export default function AdminPage() {
               <input
                 value={manualForm.branch}
                 onChange={(event) => updateManualField("branch", event.target.value)}
-                placeholder="Electrical Engineering"
+                placeholder="Branch name"
                 required
               />
             </label>
@@ -268,7 +283,7 @@ export default function AdminPage() {
                 min="1"
                 value={manualForm.rankUsed}
                 onChange={(event) => updateManualField("rankUsed", event.target.value)}
-                placeholder="2799"
+                placeholder="Rank used"
               />
             </label>
             <label>
@@ -308,7 +323,7 @@ export default function AdminPage() {
         <div className="review-list">
           {loading ? (
             <div className="empty-cell">Loading review queue...</div>
-          ) : filteredRows.length ? filteredRows.map((row) => (
+          ) : visibleRows.length ? visibleRows.map((row) => (
             <article className="review-item" key={row.id || `${row.application_no_masked}-${row.reddit_username}`}>
               <div className="review-item-main">
                 <span className={`review-mark ${(row.tamper_status || "clear") === "review" ? "review" : "clear"}`}>
@@ -350,6 +365,15 @@ export default function AdminPage() {
           )) : (
             <div className="empty-cell">No entries match this filter.</div>
           )}
+        </div>
+        <div className="pager">
+          <button className="icon-button" type="button" title="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft />
+          </button>
+          <span>Page {page} of {pages} ({filteredRows.length})</span>
+          <button className="icon-button" type="button" title="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+            <ChevronRight />
+          </button>
         </div>
       </section>
     </main>
@@ -400,10 +424,12 @@ function defaultManualForm() {
 function manualRecordForLocal(form) {
   const applicationNo = form.applicationNo.trim();
   const reddit = normalizeReddit(form.redditUsername);
+  const internalId = applicationNo === "0" ? `0-${crypto.randomUUID()}` : applicationNo;
   return {
     id: crypto.randomUUID(),
     created_at: new Date().toISOString(),
     application_no_masked: maskApplication(applicationNo),
+    application_no: internalId,
     reddit_username: reddit || null,
     college: form.college.trim(),
     branch: form.showBranch === "true" ? form.branch.trim() : null,

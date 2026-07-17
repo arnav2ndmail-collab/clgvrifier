@@ -24,16 +24,17 @@ export async function POST(request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  if (!/^\d{8,}$/.test(applicationNo)) {
-    return NextResponse.json({ error: "Enter a valid JEE Main application number." }, { status: 400 });
+  if (!isValidApplicationNumber(applicationNo)) {
+    return NextResponse.json({ error: "Enter an application number, or use 0 if unknown." }, { status: 400 });
   }
   if (!college || !branch) {
     return NextResponse.json({ error: "College and branch are required." }, { status: 400 });
   }
 
-  const manualKey = `manual:${applicationNo}:${college}:${branch}`;
+  const internalApplicationNo = applicationNo === "0" ? `0-${crypto.randomUUID()}` : applicationNo;
+  const manualKey = `manual:${internalApplicationNo}:${college}:${branch}`;
   const record = {
-    application_no: applicationNo,
+    application_no: internalApplicationNo,
     application_no_masked: maskApplication(applicationNo),
     reddit_username: reddit || null,
     reddit_username_norm: reddit ? reddit.toLowerCase() : null,
@@ -115,5 +116,10 @@ function normalizeReddit(value) {
 }
 
 function maskApplication(value) {
+  if (value === "0") return "0";
   return `${value.slice(0, 4)}${"*".repeat(Math.max(0, value.length - 8))}${value.slice(-4)}`;
+}
+
+function isValidApplicationNumber(value) {
+  return value === "0" || /^\d{8,}$/.test(value);
 }

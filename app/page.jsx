@@ -316,35 +316,30 @@ export default function HomePage() {
             </select>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Reddit</th>
-                  <th>College</th>
-                  <th>Branch</th>
-                  <th>Round</th>
-                  <th>PDF check</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.length ? visibleRows.map((row) => (
-                  <tr key={row.id || `${row.application_no_masked}-${row.reddit_username}`}>
-                    <td>{row.reddit_username || "Hidden"}</td>
-                    <td>{row.college || "-"}</td>
-                    <td>{visibleBranch(row)}</td>
-                    <td>{row.round_no ? `Round ${row.round_no}` : "-"}</td>
-                    <td>
-                      <ReviewStatus row={row} />
-                    </td>
-                  </tr>
-                )) : (
-                  <tr>
-                    <td colSpan={5} className="empty-cell">No verified students found.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="student-list">
+            {visibleRows.length ? visibleRows.map((row) => (
+              <article className="student-row" key={row.id || `${row.application_no_masked}-${row.reddit_username}`}>
+                <div>
+                  <span className="row-label">Reddit</span>
+                  <strong>{row.reddit_username || "Hidden"}</strong>
+                </div>
+                <div>
+                  <span className="row-label">College</span>
+                  <strong>{row.college || "-"}</strong>
+                </div>
+                <div>
+                  <span className="row-label">Branch</span>
+                  <strong>{visibleBranch(row)}</strong>
+                </div>
+                <div>
+                  <span className="row-label">Round</span>
+                  <strong>{row.round_no ? `Round ${row.round_no}` : "-"}</strong>
+                </div>
+                <ReviewStatus row={row} />
+              </article>
+            )) : (
+              <div className="empty-cell">No verified students found.</div>
+            )}
           </div>
 
           <div className="pager">
