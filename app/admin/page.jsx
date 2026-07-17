@@ -29,6 +29,7 @@ export default function AdminPage() {
   const [manualForm, setManualForm] = useState(defaultManualForm());
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [producerFilter, setProducerFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -52,6 +53,13 @@ export default function AdminPage() {
     return rows
       .filter((row) => status === "all" || (row.tamper_status || "clear") === status)
       .filter((row) => {
+        if (producerFilter === "all") return true;
+        if (producerFilter === "itextsharp") return isITextSharpProducer(row.pdf_producer);
+        if (producerFilter === "non-itextsharp") return row.pdf_producer && !isITextSharpProducer(row.pdf_producer);
+        if (producerFilter === "missing") return !row.pdf_producer;
+        return true;
+      })
+      .filter((row) => {
         if (!query) return true;
         return [
           row.reddit_username,
@@ -63,14 +71,14 @@ export default function AdminPage() {
           ...normalizeFlags(row.tamper_flags)
         ].join(" ").toLowerCase().includes(query);
       });
-  }, [rows, search, status]);
+  }, [rows, search, status, producerFilter]);
 
   const pages = Math.max(1, Math.ceil(filteredRows.length / ADMIN_PAGE_SIZE));
   const visibleRows = filteredRows.slice((page - 1) * ADMIN_PAGE_SIZE, page * ADMIN_PAGE_SIZE);
 
   useEffect(() => {
     setPage(1);
-  }, [search, status]);
+  }, [search, status, producerFilter]);
 
   useEffect(() => {
     setPage((current) => Math.min(current, pages));
@@ -346,6 +354,12 @@ export default function AdminPage() {
             <option value="all">All statuses</option>
             <option value="clear">Clean only</option>
           </select>
+          <select aria-label="Producer filter" value={producerFilter} onChange={(event) => setProducerFilter(event.target.value)}>
+            <option value="all">All producers</option>
+            <option value="non-itextsharp">Non-iTextSharp only</option>
+            <option value="itextsharp">iTextSharp only</option>
+            <option value="missing">Missing producer</option>
+          </select>
         </div>
 
         {error && <div className="admin-error">{error}</div>}
@@ -443,6 +457,10 @@ function normalizeFlags(flags) {
 
 function metadataValue(value) {
   return value || "Not captured. Re-upload after schema update.";
+}
+
+function isITextSharpProducer(value) {
+  return /iTextSharp/i.test(String(value || ""));
 }
 
 function defaultManualForm() {

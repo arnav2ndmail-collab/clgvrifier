@@ -629,7 +629,7 @@ dd {
 
 .admin-filters {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) 220px;
+  grid-template-columns: minmax(260px, 1fr) 220px 220px;
 }
 
 .admin-error {
