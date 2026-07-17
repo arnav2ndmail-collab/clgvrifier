@@ -5,9 +5,11 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  PlusCircle,
   RefreshCw,
   Search,
   ShieldAlert,
+  Trash2,
   Users
 } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +21,9 @@ const supabase = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supa
 
 export default function AdminPage() {
   const [rows, setRows] = useState([]);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualSaving, setManualSaving] = useState(false);
+  const [manualForm, setManualForm] = useState(defaultManualForm());
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("review");
   const [loading, setLoading] = useState(true);
@@ -49,9 +54,9 @@ export default function AdminPage() {
           row.college,
           row.branch,
           row.application_no_masked,
-          row.generated_on,
-          row.pdf_producer,
-          ...normalizeFlags(row.tamper_flags)
+      row.generated_on,
+      row.pdf_producer,
+      ...normalizeFlags(row.tamper_flags)
         ].join(" ").toLowerCase().includes(query);
       });
   }, [rows, search, status]);
@@ -89,9 +94,9 @@ export default function AdminPage() {
       row.branch || "",
       row.tamper_status || "clear",
       normalizeFlags(row.tamper_flags).join("; "),
-      row.pdf_producer || "",
-      row.pdf_page_count || "",
-      row.generated_on || ""
+      row.pdf_producer || "not captured",
+      row.pdf_page_count || "not captured",
+      row.generated_on || "not captured"
     ]);
     const csv = [header, ...lines].map((line) => line.map(csvCell).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -106,6 +111,69 @@ export default function AdminPage() {
   async function logout() {
     await fetch("/api/admin/logout", { method: "POST" });
     window.location.assign("/admin/login");
+  }
+
+  async function deleteEntry(row) {
+    const label = row.reddit_username || row.application_no_masked || "this entry";
+    if (!window.confirm(`Delete ${label} from the verified list?`)) return;
+
+    if (!supabase) {
+      const nextRows = rows.filter((item) => item.id !== row.id);
+      localStorage.setItem("verified_students", JSON.stringify(nextRows));
+      setRows(nextRows);
+      return;
+    }
+
+    const response = await fetch("/api/admin/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.id })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setError(data.error || "Could not delete this entry.");
+      return;
+    }
+    setRows((current) => current.filter((item) => item.id !== row.id));
+  }
+
+  async function addManualEntry(event) {
+    event.preventDefault();
+    setManualSaving(true);
+    setError("");
+
+    try {
+      if (!supabase) {
+        const record = manualRecordForLocal(manualForm);
+        const duplicate = rows.some((row) =>
+          row.application_no_masked === record.application_no_masked ||
+          (record.reddit_username && row.reddit_username?.toLowerCase() === record.reddit_username.toLowerCase())
+        );
+        if (duplicate) throw new Error("This application number or Reddit username is already present.");
+        const nextRows = [record, ...rows];
+        localStorage.setItem("verified_students", JSON.stringify(nextRows));
+        setRows(nextRows);
+      } else {
+        const response = await fetch("/api/admin/manual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(manualForm)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not add manual entry.");
+        await loadRows();
+      }
+      setManualForm(defaultManualForm());
+      setManualOpen(false);
+    } catch (manualError) {
+      setError(manualError.message || "Could not add manual entry.");
+    } finally {
+      setManualSaving(false);
+    }
+  }
+
+  function updateManualField(field, value) {
+    setManualForm((current) => ({ ...current, [field]: value }));
   }
 
   return (
@@ -133,6 +201,88 @@ export default function AdminPage() {
         <StatCard icon={<Users />} label="Total entries" value={stats.total} />
         <StatCard icon={<ShieldAlert />} label="Manual review" value={stats.review} tone="review" />
         <StatCard icon={<CheckCircle2 />} label="Clean" value={stats.clean} tone="clean" />
+      </section>
+
+      <section className="panel manual-panel">
+        <div className="manual-head">
+          <div>
+            <p className="eyebrow">Manual entry</p>
+            <h2>Add student without PDF</h2>
+          </div>
+          <button className="ghost-action" type="button" onClick={() => setManualOpen((open) => !open)}>
+            <PlusCircle />
+            {manualOpen ? "Close" : "Add manually"}
+          </button>
+        </div>
+        {manualOpen && (
+          <form className="manual-form" onSubmit={addManualEntry}>
+            <label>
+              <span>JEE Main application no.</span>
+              <input
+                value={manualForm.applicationNo}
+                onChange={(event) => updateManualField("applicationNo", event.target.value)}
+                placeholder="260310375752"
+                required
+              />
+            </label>
+            <label>
+              <span>Reddit username</span>
+              <input
+                value={manualForm.redditUsername}
+                onChange={(event) => updateManualField("redditUsername", event.target.value)}
+                placeholder="u/username"
+              />
+            </label>
+            <label>
+              <span>College</span>
+              <input
+                value={manualForm.college}
+                onChange={(event) => updateManualField("college", event.target.value)}
+                placeholder="Indian Institute of Technology Ropar"
+                required
+              />
+            </label>
+            <label>
+              <span>Branch</span>
+              <input
+                value={manualForm.branch}
+                onChange={(event) => updateManualField("branch", event.target.value)}
+                placeholder="Electrical Engineering"
+                required
+              />
+            </label>
+            <label>
+              <span>Round</span>
+              <input
+                type="number"
+                min="1"
+                value={manualForm.roundNo}
+                onChange={(event) => updateManualField("roundNo", event.target.value)}
+                placeholder="5"
+              />
+            </label>
+            <label>
+              <span>Rank used</span>
+              <input
+                type="number"
+                min="1"
+                value={manualForm.rankUsed}
+                onChange={(event) => updateManualField("rankUsed", event.target.value)}
+                placeholder="2799"
+              />
+            </label>
+            <label>
+              <span>Show branch publicly</span>
+              <select value={manualForm.showBranch} onChange={(event) => updateManualField("showBranch", event.target.value)}>
+                <option value="true">Yes, show branch</option>
+                <option value="false">No, hide branch</option>
+              </select>
+            </label>
+            <button className="primary-action" type="submit" disabled={manualSaving}>
+              {manualSaving ? "Adding..." : "Add manual entry"}
+            </button>
+          </form>
+        )}
       </section>
 
       <section className="panel admin-panel">
@@ -175,11 +325,11 @@ export default function AdminPage() {
                 <dt>Application</dt>
                 <dd>{row.application_no_masked || "Masked"}</dd>
                 <dt>Producer</dt>
-                <dd>{row.pdf_producer || "Not available"}</dd>
+                <dd>{metadataValue(row.pdf_producer)}</dd>
                 <dt>Pages</dt>
-                <dd>{row.pdf_page_count || "Not available"}</dd>
+                <dd>{metadataValue(row.pdf_page_count)}</dd>
                 <dt>Generated</dt>
-                <dd>{row.generated_on || "Not available"}</dd>
+                <dd>{metadataValue(row.generated_on)}</dd>
               </dl>
 
               <div className="flag-box">
@@ -191,6 +341,10 @@ export default function AdminPage() {
                 ) : (
                   <p>No suspicious PDF signals found.</p>
                 )}
+                <button className="danger-action" type="button" onClick={() => deleteEntry(row)}>
+                  <Trash2 />
+                  Delete entry
+                </button>
               </div>
             </article>
           )) : (
@@ -225,6 +379,56 @@ function normalizeFlags(flags) {
     }
   }
   return [];
+}
+
+function metadataValue(value) {
+  return value || "Not captured. Re-upload after schema update.";
+}
+
+function defaultManualForm() {
+  return {
+    applicationNo: "",
+    redditUsername: "",
+    college: "",
+    branch: "",
+    roundNo: "5",
+    rankUsed: "",
+    showBranch: "true"
+  };
+}
+
+function manualRecordForLocal(form) {
+  const applicationNo = form.applicationNo.trim();
+  const reddit = normalizeReddit(form.redditUsername);
+  return {
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    application_no_masked: maskApplication(applicationNo),
+    reddit_username: reddit || null,
+    college: form.college.trim(),
+    branch: form.showBranch === "true" ? form.branch.trim() : null,
+    show_branch: form.showBranch === "true",
+    round_no: form.roundNo ? Number(form.roundNo) : null,
+    rank_used: form.rankUsed ? Number(form.rankUsed) : null,
+    generated_on: "Manual admin entry",
+    pdf_page_count: null,
+    pdf_producer: "Manual admin entry",
+    tamper_status: "review",
+    tamper_flags: ["Manually added by admin without PDF upload."]
+  };
+}
+
+function normalizeReddit(value) {
+  const cleaned = value.trim().replace(/^u\//i, "");
+  if (!cleaned) return "";
+  if (!/^[A-Za-z0-9_-]{3,20}$/.test(cleaned)) {
+    throw new Error("Reddit username must be 3-20 characters with letters, numbers, underscore, or hyphen.");
+  }
+  return `u/${cleaned}`;
+}
+
+function maskApplication(value) {
+  return `${value.slice(0, 4)}${"*".repeat(Math.max(0, value.length - 8))}${value.slice(-4)}`;
 }
 
 function csvCell(value) {

@@ -43,5 +43,5 @@ async function sign(value, secret) {
 }
 
 export const config = {
-  matcher: ["/admin((?!/login).*)"]
+  matcher: ["/admin((?!/login).*)", "/api/admin/delete", "/api/admin/manual"]
 };

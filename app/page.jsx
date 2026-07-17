@@ -203,8 +203,8 @@ export default function HomePage() {
             >
               <span className="drop-icon"><FileCheck2 /></span>
               <span>
-                <strong>{file ? file.name : "Upload allotment PDF"}</strong>
-                <small>Initial Seat Allotment Intimation Slip from JoSAA</small>
+                <strong>{file ? file.name : "Upload Round 5 seat allotment letter"}</strong>
+                <small>Use the JoSAA Initial Seat Allotment Intimation Slip PDF</small>
               </span>
               <input
                 type="file"
@@ -381,11 +381,11 @@ function ReviewStatus({ row }) {
         )}
         <dl className="mini-dl">
           <dt>Producer</dt>
-          <dd>{row.pdf_producer || "Not available"}</dd>
+          <dd>{metadataValue(row.pdf_producer)}</dd>
           <dt>Pages</dt>
-          <dd>{row.pdf_page_count || "Not available"}</dd>
+          <dd>{metadataValue(row.pdf_page_count)}</dd>
           <dt>Generated</dt>
-          <dd>{row.generated_on || "Not available"}</dd>
+          <dd>{metadataValue(row.generated_on)}</dd>
         </dl>
       </div>
     </details>
@@ -531,6 +531,10 @@ function normalizeFlags(flags) {
     }
   }
   return [];
+}
+
+function metadataValue(value) {
+  return value || "Not captured. Re-upload after schema update.";
 }
 
 function maskApplication(value) {

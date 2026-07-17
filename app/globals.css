@@ -205,6 +205,7 @@ select:focus {
 
 .primary-action,
 .ghost-action,
+.danger-action,
 .icon-button {
   display: inline-flex;
   align-items: center;
@@ -237,6 +238,18 @@ select:focus {
   color: var(--ink);
   background: #f3f6f6;
   border: 1px solid var(--line);
+}
+
+.danger-action {
+  width: 100%;
+  margin-top: 14px;
+  color: var(--red);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.danger-action:hover {
+  background: #fee2e2;
 }
 
 .icon-button {
@@ -490,6 +503,28 @@ tbody tr:last-child td {
   padding: 18px;
 }
 
+.manual-panel {
+  padding: 18px;
+}
+
+.manual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.manual-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.manual-form .primary-action {
+  align-self: end;
+}
+
 .admin-filters {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) 220px;
@@ -639,8 +674,14 @@ svg {
 
   .stats-grid,
   .admin-filters,
+  .manual-form,
   .review-item {
     grid-template-columns: 1fr;
+  }
+
+  .manual-head {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .admin-actions {

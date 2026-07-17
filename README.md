@@ -8,6 +8,7 @@ A Next.js verifier website for JoSAA initial seat allotment PDFs. Students uploa
 - Duplicate protection by JEE Main application number, PDF fingerprint, and optional Reddit username.
 - Tamper-risk review using whole-file hash, page count, PDF producer, PDF timestamps, and generated-on time.
 - Public list with Reddit username, college, branch visibility control, round, sorting, search, and pagination.
+- Protected admin dashboard with review queue, CSV export, delete, and manual entry creation.
 - Supabase schema with indexes and RLS policies for public insert/list flows.
 - Local preview mode using `localStorage` when Supabase keys are not configured.
 
@@ -20,6 +21,7 @@ A Next.js verifier website for JoSAA initial seat allotment PDFs. Students uploa
 ```text
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-private-service-role-key
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=change-this-strong-password
 ADMIN_SESSION_SECRET=change-this-to-a-long-random-secret
@@ -28,6 +30,7 @@ ADMIN_SESSION_SECRET=change-this-to-a-long-random-secret
 4. Deploy to Vercel.
 
 The `/admin` page is protected with an on-site login form using `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET`. Do not prefix these admin values with `NEXT_PUBLIC_`.
+`SUPABASE_SERVICE_ROLE_KEY` is used only by the server-side admin delete API. Never expose it with `NEXT_PUBLIC_`.
 
 ## Local development
 
@@ -37,8 +40,6 @@ npm run dev
 ```
 
 Open `http://localhost:3000`.
-
-The old root `index.html`, `app.js`, `styles.css`, and `config.js` files are kept only as a static fallback. Vercel will use the Next.js app in the `app/` directory.
 
 The app can comfortably list up to 10,000 entries with the current page size. For much larger public directories, move search and pagination server-side with Supabase range queries.
 
