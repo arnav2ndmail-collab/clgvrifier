@@ -147,6 +147,28 @@ h2 {
   border-color: rgba(180, 83, 9, 0.28);
 }
 
+.privacy-note {
+  display: grid;
+  gap: 5px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  color: var(--ink);
+  background: rgba(15, 118, 110, 0.1);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  border-radius: 8px;
+}
+
+.privacy-note strong {
+  color: var(--teal-dark);
+  font-weight: 900;
+}
+
+.privacy-note span {
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
 .result-badge.error {
   color: var(--red);
   background: rgba(185, 28, 28, 0.12);
@@ -519,6 +541,30 @@ dd {
 .pager span {
   color: var(--muted);
   font-weight: 800;
+}
+
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.site-footer a {
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.site-footer a:hover {
+  color: var(--teal-dark);
+  border-color: var(--teal);
 }
 
 .admin-shell {

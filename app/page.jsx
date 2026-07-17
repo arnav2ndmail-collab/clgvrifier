@@ -183,6 +183,13 @@ export default function HomePage() {
             </span>
           </div>
 
+          <div className="privacy-note">
+            <strong>Privacy first</strong>
+            <span>
+              Your PDF is checked in your browser and is not uploaded. The full application number is masked; admins only see the masked number, Reddit name, college, branch if you allow it, and PDF check signals.
+            </span>
+          </div>
+
           <form className="verify-form" onSubmit={handleSubmit}>
             <label
               className={`drop-zone ${dragging ? "drag-over" : ""}`}
@@ -353,6 +360,14 @@ export default function HomePage() {
           </div>
         </section>
       </section>
+      <footer className="site-footer">
+        <a href="https://www.reddit.com/r/JEEAdv26dailyupdates/" target="_blank" rel="noreferrer">
+          Reddit community
+        </a>
+        <a href="https://discord.gg/eacUJS4Xcq" target="_blank" rel="noreferrer">
+          Discord server
+        </a>
+      </footer>
     </main>
   );
 }
