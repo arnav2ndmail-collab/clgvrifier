@@ -2,8 +2,10 @@
 
 import { createClient } from "@supabase/supabase-js";
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  CheckCircle2,
   FileCheck2,
   Loader2,
   RefreshCw,
@@ -11,6 +13,7 @@ import {
   ShieldCheck,
   X
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 const PAGE_SIZE = 25;
@@ -34,6 +37,7 @@ export default function HomePage() {
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
+  const [reviewFilter, setReviewFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -44,9 +48,12 @@ export default function HomePage() {
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const statusFiltered = reviewFilter === "all"
+      ? [...rows]
+      : rows.filter((row) => (row.tamper_status || "clear") === reviewFilter);
     const selected = query
-      ? rows.filter((row) => [row.reddit_username, row.college, visibleBranch(row)].join(" ").toLowerCase().includes(query))
-      : [...rows];
+      ? statusFiltered.filter((row) => [row.reddit_username, row.college, visibleBranch(row), reviewText(row)].join(" ").toLowerCase().includes(query))
+      : statusFiltered;
 
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
     selected.sort((a, b) => {
@@ -57,7 +64,7 @@ export default function HomePage() {
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
     return selected;
-  }, [rows, search, sort]);
+  }, [rows, search, sort, reviewFilter]);
 
   const pages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const visibleRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -259,10 +266,13 @@ export default function HomePage() {
               <p className="eyebrow">Verified directory</p>
               <h2>Students</h2>
             </div>
-            <button className="ghost-action" type="button" onClick={loadRows}>
-              <RefreshCw />
-              Refresh
-            </button>
+            <div className="admin-actions">
+              <Link className="ghost-action" href="/admin">Admin</Link>
+              <button className="ghost-action" type="button" onClick={loadRows}>
+                <RefreshCw />
+                Refresh
+              </button>
+            </div>
           </div>
 
           <div className="filters">
@@ -292,6 +302,18 @@ export default function HomePage() {
               <option value="reddit">Reddit A-Z</option>
               <option value="rank">Best rank used</option>
             </select>
+            <select
+              aria-label="Review status"
+              value={reviewFilter}
+              onChange={(event) => {
+                setReviewFilter(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">All statuses</option>
+              <option value="clear">Clean only</option>
+              <option value="review">Manual review only</option>
+            </select>
           </div>
 
           <div className="table-wrap">
@@ -302,6 +324,7 @@ export default function HomePage() {
                   <th>College</th>
                   <th>Branch</th>
                   <th>Round</th>
+                  <th>PDF check</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,10 +334,13 @@ export default function HomePage() {
                     <td>{row.college || "-"}</td>
                     <td>{visibleBranch(row)}</td>
                     <td>{row.round_no ? `Round ${row.round_no}` : "-"}</td>
+                    <td>
+                      <ReviewStatus row={row} />
+                    </td>
                   </tr>
                 )) : (
                   <tr>
-                    <td colSpan={4} className="empty-cell">No verified students found.</td>
+                    <td colSpan={5} className="empty-cell">No verified students found.</td>
                   </tr>
                 )}
               </tbody>
@@ -333,6 +359,36 @@ export default function HomePage() {
         </section>
       </section>
     </main>
+  );
+}
+
+function ReviewStatus({ row }) {
+  const flags = normalizeFlags(row.tamper_flags);
+  const isReview = (row.tamper_status || "clear") === "review";
+  return (
+    <details className={`review-details ${isReview ? "review" : "clear"}`}>
+      <summary>
+        {isReview ? <AlertTriangle /> : <CheckCircle2 />}
+        <span>{isReview ? "Manual review" : "Clean"}</span>
+      </summary>
+      <div className="review-body">
+        {isReview ? (
+          <ul>
+            {flags.map((flag) => <li key={flag}>{flag}</li>)}
+          </ul>
+        ) : (
+          <p>No suspicious PDF signals found.</p>
+        )}
+        <dl className="mini-dl">
+          <dt>Producer</dt>
+          <dd>{row.pdf_producer || "Not available"}</dd>
+          <dt>Pages</dt>
+          <dd>{row.pdf_page_count || "Not available"}</dd>
+          <dt>Generated</dt>
+          <dd>{row.generated_on || "Not available"}</dd>
+        </dl>
+      </div>
+    </details>
   );
 }
 
@@ -458,6 +514,23 @@ function normalizeReddit(value) {
 
 function visibleBranch(row) {
   return row.show_branch === false ? "Hidden by student" : row.branch || "-";
+}
+
+function reviewText(row) {
+  return [(row.tamper_status || "clear"), ...normalizeFlags(row.tamper_flags)].join(" ");
+}
+
+function normalizeFlags(flags) {
+  if (Array.isArray(flags)) return flags;
+  if (typeof flags === "string") {
+    try {
+      const parsed = JSON.parse(flags);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return flags ? [flags] : [];
+    }
+  }
+  return [];
 }
 
 function maskApplication(value) {

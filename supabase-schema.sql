@@ -58,7 +58,12 @@ select
   case when show_branch then branch else null end as branch,
   show_branch,
   round_no,
-  rank_used
+  rank_used,
+  generated_on,
+  pdf_page_count,
+  pdf_producer,
+  tamper_status,
+  tamper_flags
 from public.verified_students;
 
 create policy "Anyone can submit a verified student"
