@@ -1,0 +1,42 @@
+# JoSAA Letter Verifier
+
+A Next.js verifier website for JoSAA initial seat allotment PDFs. Students upload their PDF, the app extracts the official fields in-browser, checks that the letter is a completed JoSAA allotment slip, saves a verified record to Supabase, and displays a searchable public directory.
+
+## Features
+
+- Browser-side PDF parsing, no PDF is uploaded to the server.
+- Duplicate protection by JEE Main application number, PDF fingerprint, and optional Reddit username.
+- Tamper-risk review using whole-file hash, page count, PDF producer, PDF timestamps, and generated-on time.
+- Public list with Reddit username, college, branch visibility control, round, sorting, search, and pagination.
+- Supabase schema with indexes and RLS policies for public insert/list flows.
+- Local preview mode using `localStorage` when Supabase keys are not configured.
+
+## Supabase setup
+
+1. Create a Supabase project.
+2. Open the SQL editor and run `supabase-schema.sql`.
+3. Add these Vercel environment variables:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+4. Deploy to Vercel.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+The old root `index.html`, `app.js`, `styles.css`, and `config.js` files are kept only as a static fallback. Vercel will use the Next.js app in the `app/` directory.
+
+The app can comfortably list up to 10,000 entries with the current page size. For much larger public directories, move search and pagination server-side with Supabase range queries.
+
+## Important note
+
+This verifies the uploaded PDF structure and extracted JoSAA fields, then flags obvious edit signals. It cannot prove authenticity against a perfectly edited PDF unless JoSAA provides a public verification endpoint, signed PDF certificate, QR verification, or student-authorized login flow.
