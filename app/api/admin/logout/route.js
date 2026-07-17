@@ -7,6 +7,13 @@ export async function POST() {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: 0,
+    path: "/"
+  });
+  response.cookies.set("josaa_admin_session", "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 0,
     path: "/admin"
   });
   return response;

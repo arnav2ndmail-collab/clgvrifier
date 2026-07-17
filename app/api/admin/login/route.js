@@ -26,7 +26,7 @@ export async function POST(request) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     maxAge: SESSION_AGE_SECONDS,
-    path: "/admin"
+    path: "/"
   });
   return response;
 }

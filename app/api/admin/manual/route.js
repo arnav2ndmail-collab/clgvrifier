@@ -30,6 +30,9 @@ export async function POST(request) {
   if (!college || !branch) {
     return NextResponse.json({ error: "College and branch are required." }, { status: 400 });
   }
+  if (body.rankUsed && Number(body.rankUsed) < 0) {
+    return NextResponse.json({ error: "Rank used must be 0 or higher." }, { status: 400 });
+  }
 
   const internalApplicationNo = applicationNo === "0" ? `0-${crypto.randomUUID()}` : applicationNo;
   const manualKey = `manual:${internalApplicationNo}:${college}:${branch}`;
@@ -42,8 +45,8 @@ export async function POST(request) {
     college,
     branch,
     show_branch: body.showBranch !== "false",
-    round_no: body.roundNo ? Number(body.roundNo) : null,
-    rank_used: body.rankUsed ? Number(body.rankUsed) : null,
+    round_no: body.roundNo !== "" && body.roundNo != null ? Number(body.roundNo) : null,
+    rank_used: body.rankUsed !== "" && body.rankUsed != null ? Number(body.rankUsed) : null,
     category: "Manual admin entry",
     quota: "Manual admin entry",
     generated_on: "Manual admin entry",

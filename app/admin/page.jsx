@@ -144,7 +144,7 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: row.id })
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await readApiResponse(response);
     if (!response.ok) {
       setError(data.error || "Could not delete this entry.");
       return;
@@ -171,7 +171,7 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: row.id })
     });
-    const data = await response.json().catch(() => ({}));
+    const data = await readApiResponse(response);
     if (!response.ok) {
       setError(data.error || "Could not approve this entry.");
       return;
@@ -191,7 +191,7 @@ export default function AdminPage() {
       if (!supabase) {
         const record = manualRecordForLocal(manualForm);
         const duplicate = rows.some((row) =>
-          row.application_no_masked === record.application_no_masked ||
+          (record.application_no_masked !== "0" && row.application_no_masked === record.application_no_masked) ||
           (record.reddit_username && row.reddit_username?.toLowerCase() === record.reddit_username.toLowerCase())
         );
         if (duplicate) throw new Error("This application number or Reddit username is already present.");
@@ -204,7 +204,7 @@ export default function AdminPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(manualForm)
         });
-        const data = await response.json().catch(() => ({}));
+        const data = await readApiResponse(response);
         if (!response.ok) throw new Error(data.error || "Could not add manual entry.");
         await loadRows();
       }
@@ -310,10 +310,10 @@ export default function AdminPage() {
               <span>Rank used</span>
               <input
                 type="number"
-                min="1"
+                min="0"
                 value={manualForm.rankUsed}
                 onChange={(event) => updateManualField("rankUsed", event.target.value)}
-                placeholder="Rank used"
+                placeholder="Use 0 if unknown"
               />
             </label>
             <label>
@@ -452,7 +452,7 @@ function defaultManualForm() {
     college: "",
     branch: "",
     roundNo: "5",
-    rankUsed: "",
+    rankUsed: "0",
     showBranch: "true"
   };
 }
@@ -495,4 +495,13 @@ function maskApplication(value) {
 
 function csvCell(value) {
   return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+async function readApiResponse(response) {
+  const text = await response.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return { error: text || response.statusText };
+  }
 }
