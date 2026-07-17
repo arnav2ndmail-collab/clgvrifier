@@ -2,10 +2,8 @@
 
 import { createClient } from "@supabase/supabase-js";
 import {
-  AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  CheckCircle2,
   FileCheck2,
   Loader2,
   RefreshCw,
@@ -37,7 +35,6 @@ export default function HomePage() {
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");
-  const [reviewFilter, setReviewFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -48,12 +45,9 @@ export default function HomePage() {
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
-    const statusFiltered = reviewFilter === "all"
-      ? [...rows]
-      : rows.filter((row) => (row.tamper_status || "clear") === reviewFilter);
     const selected = query
-      ? statusFiltered.filter((row) => [row.reddit_username, row.college, visibleBranch(row), reviewText(row)].join(" ").toLowerCase().includes(query))
-      : statusFiltered;
+      ? rows.filter((row) => [row.reddit_username, row.college, visibleBranch(row)].join(" ").toLowerCase().includes(query))
+      : [...rows];
 
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
     selected.sort((a, b) => {
@@ -64,7 +58,7 @@ export default function HomePage() {
       return new Date(b.created_at || 0) - new Date(a.created_at || 0);
     });
     return selected;
-  }, [rows, search, sort, reviewFilter]);
+  }, [rows, search, sort]);
 
   const pages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const visibleRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -309,18 +303,6 @@ export default function HomePage() {
               <option value="reddit">Reddit A-Z</option>
               <option value="rank">Best rank used</option>
             </select>
-            <select
-              aria-label="Review status"
-              value={reviewFilter}
-              onChange={(event) => {
-                setReviewFilter(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="all">All statuses</option>
-              <option value="clear">Clean only</option>
-              <option value="review">Manual review only</option>
-            </select>
           </div>
 
           <div className="student-list">
@@ -342,7 +324,6 @@ export default function HomePage() {
                   <span className="row-label">Round</span>
                   <strong>{row.round_no ? `Round ${row.round_no}` : "-"}</strong>
                 </div>
-                <ReviewStatus row={row} />
               </article>
             )) : (
               <div className="empty-cell">No verified students found.</div>
@@ -369,36 +350,6 @@ export default function HomePage() {
         </a>
       </footer>
     </main>
-  );
-}
-
-function ReviewStatus({ row }) {
-  const flags = normalizeFlags(row.tamper_flags);
-  const isReview = (row.tamper_status || "clear") === "review";
-  return (
-    <details className={`review-details ${isReview ? "review" : "clear"}`}>
-      <summary>
-        {isReview ? <AlertTriangle /> : <CheckCircle2 />}
-        <span>{isReview ? "Manual review" : "Clean"}</span>
-      </summary>
-      <div className="review-body">
-        {isReview ? (
-          <ul>
-            {flags.map((flag) => <li key={flag}>{flag}</li>)}
-          </ul>
-        ) : (
-          <p>No suspicious PDF signals found.</p>
-        )}
-        <dl className="mini-dl">
-          <dt>Producer</dt>
-          <dd>{metadataValue(row.pdf_producer)}</dd>
-          <dt>Pages</dt>
-          <dd>{metadataValue(row.pdf_page_count)}</dd>
-          <dt>Generated</dt>
-          <dd>{metadataValue(row.generated_on)}</dd>
-        </dl>
-      </div>
-    </details>
   );
 }
 
@@ -524,10 +475,6 @@ function normalizeReddit(value) {
 
 function visibleBranch(row) {
   return row.show_branch === false ? "Hidden by student" : row.branch || "-";
-}
-
-function reviewText(row) {
-  return [(row.tamper_status || "clear"), ...normalizeFlags(row.tamper_flags)].join(" ");
 }
 
 function normalizeFlags(flags) {
